@@ -1,0 +1,40 @@
+name: Deploy GitHub Pages
+
+# Publish the site in rebuild/ to GitHub Pages on every push to main.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Rights the Pages deployment needs.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Keep one deployment at a time. Do not cancel a deployment that is running.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload the rebuild folder as the site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: rebuild
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

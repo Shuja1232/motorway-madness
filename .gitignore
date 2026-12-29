@@ -1,0 +1,17 @@
+# Local analysis copy of the original game and REA evidence. Never publish.
+game/
+evidence/
+
+# Dependencies (the site needs no build step and no packages)
+node_modules/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+*.swp
+.DS_Store
+Thumbs.db
+
+# Freebuff local state
+.freebuff/
