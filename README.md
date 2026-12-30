@@ -1,8 +1,8 @@
-# Motorway Madness — offline single-player copy
+# M-2 DRIVE — by SADOGAR (offline single-player copy)
 
-This repository holds a standalone single-player copy of the Motorway Madness web
-game (Lahore to Islamabad on the M-2). It is the original game with the hostname
-lock and the live server parts removed. Accounts, leaderboards and multiplayer
+This repository holds a standalone single-player copy of the **M-2 DRIVE** web
+game **by SADOGAR** (Lahore to Islamabad on the M-2 Motorway). It is the original
+game with the hostname lock and the live server parts removed. Accounts, leaderboards and multiplayer
 rooms do not work. Money, cars, upgrades, M-TAG, fuel, best times and challans
 are saved in the browser with `localStorage`.
 
@@ -72,6 +72,17 @@ All payment screens are off in this copy. The switch is `PAY` in
 The game never moves money and never checks a payment by itself. Payment
 checking needs a server, and this copy has no server. Custom number plates are
 free offline and do not need a payment.
+
+## Branding
+
+The game is branded **M-2 DRIVE — by SADOGAR**.
+
+- `rebuild/play/logo-m2-drive.svg` — primary logo with dark navy background.
+- `rebuild/play/logo-m2-drive-transparent.svg` — clear logo used over scenes.
+- `rebuild/play/icon.svg` — square app icon source.
+- `rebuild/play/icon-32.png`, `icon-180.png`, `icon-192.png`, `icon-512.png` — favicon, Apple touch icon and PWA icons.
+- `rebuild/play/assets/loading-m2-drive.jpg` — loading screen artwork.
+- `rebuild/index.html` and `rebuild/play/manifest.webmanifest` — title, meta tags and PWA name.
 
 ## Notes
 

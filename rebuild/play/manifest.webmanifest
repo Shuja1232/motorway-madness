@@ -1,13 +1,19 @@
 {
- "name": "Motorway Madness",
- "short_name": "Motorway Madness",
- "description": "An open-world driving game on Pakistan's M2 motorway.",
+ "name": "M-2 DRIVE by SADOGAR",
+ "short_name": "M-2 DRIVE",
+ "description": "M-2 DRIVE by SADOGAR: an open-world driving game on Pakistan's M-2 Motorway.",
  "start_url": "../",
  "display": "fullscreen",
  "orientation": "landscape",
- "background_color": "#0a100d",
- "theme_color": "#0b5a34",
+ "background_color": "#050b14",
+ "theme_color": "#071425",
  "icons": [
+  {
+   "src": "icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  },
   {
    "src": "icon-192.png",
    "sizes": "192x192",
