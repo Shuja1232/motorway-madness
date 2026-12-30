@@ -1,0 +1,3 @@
+[submodule "references/strada-passosera/source"]
+	path = references/strada-passosera/source
+	url = https://github.com/Leonxlnx/Strada.git
