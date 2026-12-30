@@ -1,8 +1,8 @@
-// Local entry point for the offline single-player copy.
+// Local boot entry point for the personal offline single-player build.
 //
-// The original loader checked the hostname, unlocked a key and decrypted the
-// game bundle before it imported it. This copy keeps the already decrypted
-// bundle in ./game.js, so the loader only imports the bundle and calls boot().
+// This entry point imports the bundled game module directly. The online
+// hostname/authentication/decryption loader flow is not part of this build;
+// online accounts, leaderboards and multiplayer services are not provided.
 
 import { boot } from './game.js';
 
