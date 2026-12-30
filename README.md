@@ -60,12 +60,14 @@ Existing saves keep working and are not changed.
 ## Payments
 
 All payment screens are off in this copy. The switch is `PAY` in
-`rebuild/game.js`, near the `JazzCash number` line:
+`rebuild/game.js`, near the `PAY` settings:
 
 - `PAY.on` - `false` hides the Support button, the shop payment form and the
   payment request. Set it to `true` to show them again.
-- `PAY.recipient` - the number shown to the player. Change it here to use a
-  different recipient. The original number stays in `ew` and is not changed.
+- `PAY.recipient` - the number shown to the player. It is `03037801432`. Change
+  it here to use a different recipient.
+- `PAY.label` and `PAY.name` - the label and account holder name shown with the
+  number. `PAY.name` is blank.
 
 The game never moves money and never checks a payment by itself. Payment
 checking needs a server, and this copy has no server. Custom number plates are

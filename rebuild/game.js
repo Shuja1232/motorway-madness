@@ -47373,12 +47373,17 @@ var EC = class {
       ((t.on = {}), this.put(e, t));
     }
   },
-  ew = { label: `JazzCash number`, id: `0309 1680028`, name: `` },
-  // Payment settings for this copy. The number in ew is only shown to the
+  // Payment settings for this copy. The recipient number is only shown to the
   // player. The game never takes money and never checks a payment by itself.
-  // PAY.on: false hides all payment screens and blocks all payment requests.
-  // To use a different recipient, edit PAY.recipient (leave ew unchanged).
-  PAY = { on: false, recipient: ew.id, label: ew.label, name: ew.name },
+  // PAY.on: false keeps all payment screens off and blocks payment requests.
+  // To use a different recipient, edit PAY.recipient only. PAY.name stays blank
+  // unless an account holder name is provided.
+  PAY = {
+    on: false,
+    recipient: `03037801432`,
+    label: `JazzCash number`,
+    name: ``,
+  },
   tw = PAY.on && PAY.recipient ? { label: PAY.label, id: PAY.recipient, name: PAY.name } : null;
 /^https:\/\//.test(``);
 var nw = !!tw,
