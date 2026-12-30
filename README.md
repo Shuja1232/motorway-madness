@@ -42,6 +42,35 @@ subpath as well as at a domain root.
 - `game/` — local analysis files only. Git ignores it and it is never
   published.
 
+## Vehicle customization
+
+Open **Modify car** in the garage on a computer, phone or tablet. The free
+upgrades (engine, gearbox, tyres and brakes, suspension, weight, exhaust) and
+looks (paint colours, wheel colours, paint finishes, window tint, spoiler,
+underglow) are saved in the browser with `localStorage`. A custom number plate
+can be typed in the Looks tab. Save, Change plate and Standard work offline.
+**Reset to standard** turns fitted parts off but keeps bought parts.
+
+A new part or look asks for a second tap before it takes money.
+
+Upgrades and looks are stored in `m2.mods`. The custom plate is stored in
+`m2.plate`. Cash is stored in `m2.money`. Settings are stored in `m2.cfg`.
+Existing saves keep working and are not changed.
+
+## Payments
+
+All payment screens are off in this copy. The switch is `PAY` in
+`rebuild/game.js`, near the `JazzCash number` line:
+
+- `PAY.on` - `false` hides the Support button, the shop payment form and the
+  payment request. Set it to `true` to show them again.
+- `PAY.recipient` - the number shown to the player. Change it here to use a
+  different recipient. The original number stays in `ew` and is not changed.
+
+The game never moves money and never checks a payment by itself. Payment
+checking needs a server, and this copy has no server. Custom number plates are
+free offline and do not need a payment.
+
 ## Notes
 
 - The site is about 165 MB in 228 files. The largest file is 4.7 MB. That is

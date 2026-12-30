@@ -47368,9 +47368,18 @@ var EC = class {
       }
       return (n ? (r.on[t.id] = n) : delete r.on[t.id], this.put(e.id, r), ``);
     }
+    reset(e) {
+      let t = this.all(e);
+      ((t.on = {}), this.put(e, t));
+    }
   },
   ew = { label: `JazzCash number`, id: `0309 1680028`, name: `` },
-  tw = ew.id ? ew : null;
+  // Payment settings for this copy. The number in ew is only shown to the
+  // player. The game never takes money and never checks a payment by itself.
+  // PAY.on: false hides all payment screens and blocks all payment requests.
+  // To use a different recipient, edit PAY.recipient (leave ew unchanged).
+  PAY = { on: false, recipient: ew.id, label: ew.label, name: ew.name },
+  tw = PAY.on && PAY.recipient ? { label: PAY.label, id: PAY.recipient, name: PAY.name } : null;
 /^https:\/\//.test(``);
 var nw = !!tw,
   rw = nw
@@ -48879,17 +48888,18 @@ ${iw}<div id="end" class="dlg hide"><div class="board"><h2></h2><table></table><
       ((e.style.opacity = 0), (e.style.pointerEvents = `none`));
     }
     info() {
-      if (this.mod && !X) {
+      if (this.mod) {
         this.mods();
         return;
       }
+      this.e.info.classList.remove(`editing`);
       let e = this.o.wallet(),
         t = this.o.cfg,
         n = v3.find((e) => e.id === t.car),
         r = t.color ?? n.color,
-        i = X ? n : TC(n, this.o.shop.on(n.id)),
-        a = (e, t, n) =>
-          `<div class="st"><span>${e}</span><div><i style="width:${Math.min(100, n * 100)}%"></i></div><b>${t}</b></div>`,
+        i = TC(n, this.o.shop.on(n.id)),
+        a = (e, t, n, b) =>
+          `<div class="st"><span>${e}</span><div><i style="width:${Math.min(100, n * 100)}%"></i></div><b>${b != null && b !== t ? `${b} → ${t}` : t}</b></div>`,
         o = n.ev
           ? `Electric`
           : n.gen || n.hybrid
@@ -48897,17 +48907,11 @@ ${iw}<div id="end" class="dlg hide"><div class="board"><h2></h2><table></table><
             : n.diesel
               ? `Turbo diesel`
               : `Petrol`;
-      this.e.info.innerHTML = `<h2>${n.name}</h2><p class="sub">${o}, ${n.drive}, ${n.trans === `cvt` ? `CVT` : n.trans === `ev` ? `single speed` : n.gears + `-speed ` + (n.trans === `dct` ? `dual clutch` : `automatic`)}</p><p class="wal">${fC(e.rs)}${e.hurt ? `<em>Damaged, needs a workshop</em>` : ``}</p>${a(`Power`, i.power + ` hp`, i.power / 800)}${a(`Torque`, i.torque + ` Nm`, i.torque / 1050)}${a(`Top speed`, i.top + ` km/h`, i.top / 355)}${a(`Weight`, i.mass + ` kg`, i.mass / 2700)}${aT(n)}<div id="cols">${[[`Launch colour`, n.color], ...S3, ...(this.o.acct?.sup ? x3 : [])].map(([e, t]) => `<button title="${e}" aria-label="${e}" data-h="${t}" class="${t === r ? `on` : ``}" style="background:#${t.toString(16).padStart(6, `0`)}"></button>`).join(``)}</div>${X ? `` : `<button id="modb">Modify car</button>`}`;
+      this.e.info.innerHTML = `<h2>${n.name}</h2><p class="sub">${o}, ${n.drive}, ${n.trans === `cvt` ? `CVT` : n.trans === `ev` ? `single speed` : n.gears + `-speed ` + (n.trans === `dct` ? `dual clutch` : `automatic`)}</p><p class="wal">${fC(e.rs)}${e.hurt ? `<em>Damaged, needs a workshop</em>` : ``}</p>${a(`Power`, i.power + ` hp`, i.power / 800, n.power + ` hp`)}${a(`Torque`, i.torque + ` Nm`, i.torque / 1050, n.torque + ` Nm`)}${a(`Top speed`, i.top + ` km/h`, i.top / 355, n.top + ` km/h`)}${a(`Weight`, i.mass + ` kg`, i.mass / 2700, n.mass + ` kg`)}${aT(n)}<div id="cols">${[[`Launch colour`, n.color], ...S3, ...(this.o.acct?.sup ? x3 : [])].map(([e, t]) => `<button title="${e}" aria-label="${e}" data-h="${t}" class="${t === r ? `on` : ``}" style="background:#${t.toString(16).padStart(6, `0`)}"></button>`).join(``)}</div><button id="modb">Modify car</button>`;
       let s = oT(`#modb`, this.e.info);
       (s &&
         (s.onclick = () => {
-          let e = this.o.acct;
-          e && !e.on && !e.off && !e.soon
-            ? this.o.hub(
-                `me`,
-                `Sign in to modify your cars. Your parts are then saved to your account.`,
-              )
-            : ((this.mod = 1), this.info());
+          ((this.pend = null), (this.mod = 1), this.info());
         }),
         this.e.info.querySelectorAll(`[data-h]`).forEach(
           (e) =>
@@ -48951,6 +48955,9 @@ ${iw}<div id="end" class="dlg hide"><div class="board"><h2></h2><table></table><
         i = this.o.wallet(),
         a = (this.mt || `up`) === `up`,
         o = t.ev || t.gen,
+        p = this.pend && this.pend.car === t.id ? this.pend : (this.pend = null),
+        h = [[`Launch colour`, t.color], ...S3, ...(this.o.acct?.sup ? x3 : [])],
+        g = e.color ?? t.color,
         s = yC
           .filter((e) => wC(t, e))
           .map((e) => {
@@ -48961,6 +48968,7 @@ ${iw}<div id="end" class="dlg hide"><div class="board"><h2></h2><table></table><
           })
           .join(``),
         c =
+          `<div class="pt lk"><b>Paint colour</b><em>${(h.find((e) => e[1] === g) || h[0])[0]}</em><span class="op">${h.map(([e, t]) => `<button data-h2="${t}" title="${e}" aria-label="${e}" class="c ${t === g ? `on` : ``}" style="background:#${t.toString(16).padStart(6, `0`)}"></button>`).join(``)}</span></div>` +
           xC
             .filter((e) => wC(t, e))
             .map((e) => {
@@ -48968,47 +48976,131 @@ ${iw}<div id="end" class="dlg hide"><div class="board"><h2></h2><table></table><
               return `<div class="pt lk"><b>${e.name}</b><em>${r.own[e.id] ? `Bought` : fC(CC(t, e.cost))}</em><span class="op">${(e.colors || e.opts).map(([t, r]) => `<button data-l="${e.id}" data-v="${r}" title="${t}" aria-label="${t}" class="${e.colors ? `c ` : ``}${r === n ? `on` : ``}"${e.colors && r ? ` style="background:${((e) => `#` + e.toString(16).padStart(6, `0`))(r)}"` : ``}>${e.colors ? (r ? `` : `×`) : t}</button>`).join(``)}</span></div>`;
             })
             .join(``) +
-          (this.o.acct
-            ? `<div class="pt lk"><b>Number plate</b><em>${this.o.acct.plate.replace(`*`, ``) || `Standard`}</em><span class="op"><button id="plb">Custom plate</button></span></div>`
-            : ``);
-      this.e.info.innerHTML = `<h2>${t.name}</h2><p class="wal">${fC(i.rs)}<em id="modm">${this.o.room() ? `In rooms every car drives as standard` : ``}</em></p><div id="mtb"><button data-t="up" class="${a ? `on` : ``}">Upgrades</button><button data-t="lk" class="${a ? `` : `on`}">Looks</button></div><div id="pts">${a ? s : c}</div><button id="modb">Done</button>`;
+          `<div class="pt lk" id="plr"><b>Number plate</b><em id="plv">${nO(`plate`) || `Standard`}</em><span class="op"><button id="plb">${nO(`plate`) ? `Change plate` : `Custom plate`}</button></span></div>`;
+      this.e.info.classList.add(`editing`);
+      this.e.info.innerHTML = `<h2>${t.name}</h2><p class="wal">${fC(i.rs)}<em id="modm">${this.o.room() ? `In rooms every car drives as standard` : ``}</em></p><div id="mtb"><button data-t="up" class="${a ? `on` : ``}">Upgrades</button><button data-t="lk" class="${a ? `` : `on`}">Looks</button></div>${p ? `<div id="cfm"><span>${p.text}</span><button class="pri" id="cfy">Buy</button><button id="cfn">Cancel</button></div>` : ``}<div id="pts">${a ? s : c}</div><div id="mfa"><button id="rst">Reset to standard</button><button id="modb">Done</button></div>`;
       let l = this.e.info,
-        u = (e) => {
+        u = (e, t) => {
           e
             ? (this.mods(),
               (oT(`#modm`, l).textContent =
                 e === `short`
                   ? `Not enough money. Drive or race to earn more`
                   : e))
-            : (this.mods(), this.o.change(`parts`));
+            : (this.mods(),
+              this.o.change(`parts`),
+              t && (oT(`#modm`, l).textContent = t));
         };
       oT(`#modb`, l).onclick = () => {
-        ((this.mod = 0), this.info());
+        ((this.pend = null), (this.mod = 0), this.info());
       };
+      oT(`#rst`, l).onclick = () => {
+        ((this.pend = null),
+          n.reset(t.id),
+          u(``, `All parts set to standard. Bought parts are kept.`));
+      };
+      let y = oT(`#cfy`, l),
+        b = oT(`#cfn`, l);
+      (y &&
+        (y.onclick = () => {
+          if (!this.pend) return;
+          let e = this.pend;
+          ((this.pend = null),
+            e.k === `p`
+              ? u(
+                  n.part(t, yC.find((t) => t.id === e.id), e.n),
+                  `Saved on this device.`,
+                )
+              : u(
+                  n.look(t, xC.find((t) => t.id === e.id), e.n),
+                  `Saved on this device.`,
+                ));
+        }),
+        b &&
+          (b.onclick = () => {
+            ((this.pend = null), this.mods());
+          }));
       for (let e of l.querySelectorAll(`[data-t]`))
         e.onclick = () => {
-          ((this.mt = e.dataset.t), this.mods());
+          ((this.pend = null), (this.mt = e.dataset.t), this.mods());
+        };
+      for (let e of l.querySelectorAll(`[data-h2]`))
+        e.onclick = () => {
+          ((this.o.cfg.color = +e.dataset.h2), this.mods(), this.o.change(`color`));
         };
       for (let e of l.querySelectorAll(`[data-p]`))
-        e.onclick = () =>
-          u(
-            n.part(
-              t,
-              yC.find((t) => t.id === e.dataset.p),
-              +e.dataset.n,
-            ),
-          );
+        e.onclick = () => {
+          let i = yC.find((t) => t.id === e.dataset.p),
+            a = +e.dataset.n,
+            o = r.own[i.id] || 0;
+          if (a === o + 1) {
+            let e = CC(t, i.cost[a - 1]);
+            this.pend = {
+              car: t.id,
+              k: `p`,
+              id: i.id,
+              n: a,
+              text: `Fit ${(t.ev || t.gen) && i.ev ? i.ev : i.name} stage ${a} for ${fC(e)}?`,
+            };
+            this.mods();
+          } else u(n.part(t, i, a));
+        };
       for (let e of l.querySelectorAll(`[data-l]`))
-        e.onclick = () =>
-          u(
-            n.look(
-              t,
-              xC.find((t) => t.id === e.dataset.l),
-              +e.dataset.v,
-            ),
-          );
-      let d = oT(`#plb`, l);
-      (d && (d.onclick = () => this.o.hub(`shop`)), this.marks());
+        e.onclick = () => {
+          let i = xC.find((t) => t.id === e.dataset.l),
+            a = +e.dataset.v;
+          if (a && !r.own[i.id]) {
+            this.pend = {
+              car: t.id,
+              k: `l`,
+              id: i.id,
+              n: a,
+              text: `Buy ${i.name} for ${fC(CC(t, i.cost))}?`,
+            };
+            this.mods();
+          } else u(n.look(t, i, a));
+        };
+      let d = oT(`#plb`, l),
+        f = oT(`#plr`, l);
+      (d &&
+        (d.onclick = () => {
+          if (oT(`#pform`, f)) return;
+          let e = nO(`plate`) || ``,
+            t = document.createElement(`form`);
+          t.id = `pform`;
+          t.className = `pf`;
+          t.noValidate = !0;
+          t.innerHTML = `<div class="plt"><i>PUNJAB</i><b></b></div><input maxlength="9" placeholder="For example ALI 786" autocomplete="off" spellcheck="false" aria-label="Text of the number plate"><button type="submit">Save</button><button type="button" class="x" data-clr>Standard</button><button type="button" class="x" data-cancel>Cancel</button>`;
+          let r = t.querySelector(`input`),
+            i = t.querySelector(`.plt i`),
+            a = t.querySelector(`.plt b`),
+            o = (e) => {
+              let t = e || `LEC 786`;
+              ((i.textContent = /^ICT/.test(t) ? `ICT` : `PUNJAB`),
+                (a.textContent = t));
+            };
+          ((r.value = e), o(e), f.append(t), r.focus());
+          let s = () => {
+            let e = SC(r.value);
+            if (e.replace(/[^A-Z0-9]/g, ``).length < 2) {
+              oT(`#modm`, l).textContent =
+                `A plate needs at least two letters or numbers`;
+              return;
+            }
+            (nO(`plate`, e), u(``, `Number plate saved on this device.`));
+          };
+          ((r.oninput = () => {
+            ((r.value = SC(r.value)), o(r.value));
+          }),
+            (t.onsubmit = (e) => {
+              (e.preventDefault(), s());
+            }),
+            (t.querySelector(`[data-clr]`).onclick = () => {
+              (nO(`plate`, null), u(``, `Standard plate restored.`));
+            }),
+            (t.querySelector(`[data-cancel]`).onclick = () => t.remove()));
+        }),
+        this.marks());
     }
     busy(e) {
       this.e.info.classList.toggle(`busy`, e);
@@ -52001,6 +52093,8 @@ var sO =
         this.o.changed(`looks`));
     }
     async deal(e, t) {
+      if (e === `buy` && !PAY.on)
+        throw Object.assign(Error(`closed`), { why: `closed` });
       await this.flush(!0);
       let n = await this.ask(e, t);
       return (
@@ -53062,12 +53156,14 @@ var sO =
             ),
           );
       }
-      if (!t.shop) {
+      if (!t.shop || !PAY.on) {
         e.append(
           Q(
             `p`,
             ``,
-            `The shop is not open yet. Custom number plates and a supporter pack are coming.`,
+            PAY.on
+              ? `The shop is not open yet. Custom number plates and a supporter pack are coming.`
+              : `Payments are off. Custom number plates are free in the garage.`,
           ),
         );
         return;
@@ -53137,7 +53233,7 @@ var sO =
             `A gold name everywhere in the game, gold letters on a black number plate, and three paint colours of your own: Rose gold, Ravi sunset and Kashmir violet. You keep it for good. It makes no car faster.`,
           ),
         );
-      let d = ew.id,
+      let d = PAY.recipient,
         f = lO(`Copy number`, async (e) => {
           try {
             (await navigator.clipboard.writeText(d.replace(/\s/g, ``)),
@@ -54854,7 +54950,7 @@ async function xA() {
           changed: (e) => ye(e),
           room: () => (i?.on ? i.link.code : ``),
         }),
-    m = (e) => ({ ...d.on(e), plate: p?.plate || void 0 }),
+    m = (e) => ({ ...d.on(e), plate: p?.plate || nO(`plate`) || void 0 }),
     h = new uT(document.getElementById(`ui`), {
       cfg: $,
       touch: e.touch,
