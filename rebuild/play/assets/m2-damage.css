@@ -6,7 +6,6 @@
   position: absolute;
   top: 300px;
   left: 28px;
-  z-index: 2;
   box-sizing: border-box;
   width: 246px;
   padding: 11px 14px 12px;
@@ -217,8 +216,9 @@
 
 /* ---------- Phone layout ---------- */
 .phone #parts {
-  top: 64px;
-  left: var(--l, 14px);
+  top: 62px;
+  left: auto;
+  right: var(--r, 12px);
   width: 206px;
   padding: 8px 10px 9px;
   border-radius: 11px;
@@ -247,4 +247,55 @@
 
 @media (max-height: 720px) and (min-width: 761px) {
   #parts { top: 190px; }
+}
+
+/* Phone: offline Rewards entry in the top bar. Desktop keeps the existing account nav. */
+.phone #acn {
+  display: flex;
+  position: absolute;
+  top: -2px;
+  left: var(--l, 12px);
+  right: auto;
+  margin: 0;
+  gap: 0;
+  pointer-events: none;
+}
+.phone #acn button { display: none; }
+.phone #acn #hub-gift {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 4px 12px;
+  border: 1px solid rgba(255, 200, 87, 0.5);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(19, 27, 41, 0.9), rgba(7, 11, 18, 0.88));
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  color: #ffe2a0;
+  font: 700 10.5px / 1.2 var(--m2-heading, Bahnschrift, "Segoe UI", sans-serif);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  pointer-events: auto;
+}
+.phone #acn #hub-gift:hover { border-color: #ffc857; color: #fff; }
+.phone #acn #hub-gift.new { padding-right: 30px; }
+.phone #acn #hub-gift.new::after {
+  top: 50%;
+  right: 7px;
+  min-width: 17px;
+  height: 17px;
+  border-radius: 9px;
+  font-size: 10px;
+  line-height: 17px;
+  font-style: normal;
+  letter-spacing: 0;
+}
+
+/* Phone garage: a damaged car panel stays inside the menu row and scrolls inside itself. */
+.phone #info:has(#fixb) {
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 200, 87, 0.5) transparent;
 }

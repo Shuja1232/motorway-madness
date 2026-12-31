@@ -52440,6 +52440,7 @@ var sO =
           (this.gift = lO(`Rewards`, () => this.open(`rewards`))),
           (this.chip = lO(`Sign in`, () => this.open(`me`), `me`)),
         ),
+        (this.gift.id = `hub-gift`),
         e.querySelector(`#title`).append(n));
       let r = (this.d = Q(`div`, `dlg hide`));
       ((r.id = `hub`),
@@ -55179,13 +55180,11 @@ async function xA() {
     u = new mC(nO, (e, t) => h.cash(e, t)),
     d = new EC(nO, u),
     f = null,
-    p = X
-      ? null
-      : new cO({
-          money: u,
-          changed: (e) => ye(e),
-          room: () => (i?.on ? i.link.code : ``),
-        }),
+    p = new cO({
+      money: u,
+      changed: (e) => ye(e),
+      room: () => (i?.on ? i.link.code : ``),
+    }),
     m = (e) => ({ ...d.on(e), plate: p?.plate || nO(`plate`) || void 0 }),
     mW = () => [],
     pW = () => 0,
