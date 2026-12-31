@@ -44284,7 +44284,7 @@ var t9 = new v7(),
           c < 0.6 &&
           !s.hold &&
           ((this.rev = !0), (f = s.brk), (p = 0)),
-        this.dry && (f = 0));
+        (this.dry || this.dead) && (f = 0));
       let m = f;
       f *= this.hp ?? 1;
       let h = this.mu,
@@ -44345,7 +44345,7 @@ var t9 = new v7(),
       (f > 0.02 &&
         (this.work =
           (this.work || 0) + Math.max(0, this.rev ? -ee * D : ee * D) * e),
-        this.dry && (this.dt.rpm = 0));
+        (this.dry || this.dead) && (this.dt.rpm = 0));
       let M = this.dt.ratio,
         N = this.dt.ev
           ? 0.03 * 108
@@ -47185,12 +47185,89 @@ function _C(e) {
   let t = gC(e);
   return (
     t &&
-    Math.round(
-      ((800 + t * 55e3) * Y(Math.sqrt(e.S.power / 140), 0.7, 2.6)) / 100,
-    ) * 100
+    Math.max(
+      50,
+      Math.round(
+        ((100 + t * 27500 * Math.min(1, 0.25 + t * 2.5)) *
+          Y(Math.sqrt(e.S.power / 140), 0.7, 2.6)) /
+          50,
+      ) * 50,
+    )
   );
 }
+// M-2 port: detailed part diagnosis, severity and critical parts.
+function partList(e) {
+  if (!e?.hurt) return [];
+  let t = e.S,
+    n = e.u,
+    r = e.crush.f,
+    i = e.crush.b,
+    a = t.trans === `ev`,
+    o = t.id === `porsche911`,
+    s = [],
+    c = (e, t, n, r) => {
+      n > 0.05 && s.push({ at: e, name: t, k: Y(n, 0, 1), run: !!r });
+    };
+  (c(
+    o ? `back` : `front`,
+    a ? `Electric motor` : `Engine`,
+    ((o ? i : r) - 0.24) / 0.2,
+    1,
+  ),
+    o || c(`front`, a ? `Battery cooling` : `Radiator`, (r - 0.13) / 0.25),
+    c(
+      o ? `front` : `back`,
+      a ? `Battery` : `Fuel tank`,
+      ((o ? r : i) - 0.3) / 0.24,
+      1,
+    ),
+    e.wheels
+      .slice(0, 4)
+      .forEach((e, t) =>
+        c(
+          `w` + t,
+          `${t < 2 ? `Front` : `Rear`} ${t % 2 ? `right` : `left`} wheel`,
+          ((e.off || 0) - 0.04) / 0.21,
+          1,
+        ),
+      ),
+    c(`front`, `Front bumper`, r / 0.24),
+    c(`back`, `Rear bumper`, i / 0.24),
+    c(`front`, `Headlights`, (r - 0.14) / 0.2),
+    c(`back`, `Tail lights`, (i - 0.14) / 0.2));
+  let l = 0,
+    u = 0;
+  for (let e = 0; e < n.uDc.value; e++) {
+    let t = n.uDv.value[e],
+      r = Math.hypot(t.x, t.z);
+    Math.abs(t.x) > Math.abs(t.z) &&
+      (n.uDn.value[e].x > 0 ? (u = Math.max(u, r)) : (l = Math.max(l, r)));
+  }
+  let d = n.uScr.value;
+  return (
+    c(
+      `left`,
+      l > 0.03 ? `Left side` : `Paint, left side`,
+      Math.max(l / 0.34, d[0].w * 0.34),
+    ),
+    c(
+      `right`,
+      u > 0.03 ? `Right side` : `Paint, right side`,
+      Math.max(u / 0.34, d[1].w * 0.34),
+    ),
+    n.uCrk.value.w && c(`glass`, `Windscreen`, n.uCrk.value.w),
+    c(`roof`, `Roof`, n.uRf.value.y / 0.2),
+    s.sort((e, t) => (t.run && t.k >= 1) - (e.run && e.k >= 1) || t.k - e.k)
+  );
+}
+const partSeverity = (e) =>
+    e.k >= 1 ? `Broken` : e.k < 0.35 ? `Light damage` : `Damaged`,
+  partClass = (e) => (e.k >= 1 ? `b` : e.k < 0.35 ? `l` : `m`),
+  criticalPart = (e) => e.find((e) => e.run && e.k >= 1),
+  partRows = (e) =>
+    `<ul>${e.map((e) => `<li class="${partClass(e)}"><span>${e.name}</span><i>${partSeverity(e)}</i></li>`).join(``)}</ul>`;
 function vC(e, t, n) {
+  e.dead = n ? null : criticalPart(partList(t)) || null;
   let r = +!!t.hurt,
     i = Math.max(
       Y((t.crush.f - 0.1) / 0.5, 0, 1) * r,
@@ -48417,9 +48494,9 @@ var vw = { petrol: 305, diesel: 314, ev: 100 },
               .join(``)}</section>`,
         )
         .join(``)}</div></div>
-<div id="hud" class="hide"><div id="pos"><div class="p"></div><div class="t"></div><ol></ol></div><div id="loc" class="board"><b></b><span></span></div><div id="cash"><b></b><i></i></div><div id="limit"><b></b><span></span></div><div id="slip" role="status"></div><div id="flash"></div><div id="hint" role="status"></div><div id="stunt"><b></b><span></span><em></em><i></i></div><div id="cops" role="status"><i></i><div><b></b><span></span></div><i></i></div><div id="prof"></div><div id="guide" class="board"></div><canvas id="mini" width="460" height="460" aria-label="Minimap"></canvas><div id="tools"><button data-a="map"><b>M</b>Map</button><button data-a="look" aria-pressed="false"><b>Click</b>Free look</button><button data-a="tow"><b>J</b>Tow truck</button><button data-a="turn" class="fr"><b>U</b>Turn round</button><button data-a="foot" class="fr pc"><b>F</b><span class="o">Get out</span><span class="i">Get in</span></button></div><div id="spd"><svg viewBox="0 0 230 200"><path class="bg" d="M34 176A95 95 0 1 1 196 176" fill="none" stroke="rgba(6,12,9,.5)" stroke-width="13" stroke-linecap="round"/><path class="red" d="M34 176A95 95 0 1 1 196 176" fill="none" stroke="#c4301c" stroke-width="13" pathLength="100" stroke-dasharray="0 88 12 0"/><path class="fg" d="M34 176A95 95 0 1 1 196 176" fill="none" stroke="#f1f5ef" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="0 200"/></svg><div class="g"></div><div class="v">0</div><div class="k">km/h</div><div class="fu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h9v17M3.500 21h12M7.500 7.500h4M14 11h2.500v6a1.800 1.800 0 0 0 3.600 0V9l-3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><i><b></b></i></div></div><div id="as"><span>ABS</span><span>TC</span><span>ESC</span></div><div id="big"></div></div><div id="msg" role="status"></div>
+<div id="hud" class="hide"><div id="pos"><div class="p"></div><div class="t"></div><ol></ol></div><div id="loc" class="board"><b></b><span></span></div><div id="cash"><b></b><i></i></div><div id="limit"><b></b><span></span></div><div id="parts" role="status"></div><div id="slip" role="status"></div><div id="flash"></div><div id="hint" role="status"></div><div id="stunt"><b></b><span></span><em></em><i></i></div><div id="cops" role="status"><i></i><div><b></b><span></span></div><i></i></div><div id="prof"></div><div id="guide" class="board"></div><canvas id="mini" width="460" height="460" aria-label="Minimap"></canvas><div id="tools"><button data-a="map"><b>M</b>Map</button><button data-a="look" aria-pressed="false"><b>Click</b>Free look</button><button data-a="tow"><b>J</b>Tow truck</button><button data-a="turn" class="fr"><b>U</b>Turn round</button><button data-a="foot" class="fr pc"><b>F</b><span class="o">Get out</span><span class="i">Get in</span></button></div><div id="spd"><svg viewBox="0 0 230 200"><path class="bg" d="M34 176A95 95 0 1 1 196 176" fill="none" stroke="rgba(6,12,9,.5)" stroke-width="13" stroke-linecap="round"/><path class="red" d="M34 176A95 95 0 1 1 196 176" fill="none" stroke="#c4301c" stroke-width="13" pathLength="100" stroke-dasharray="0 88 12 0"/><path class="fg" d="M34 176A95 95 0 1 1 196 176" fill="none" stroke="#f1f5ef" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="0 200"/></svg><div class="g"></div><div class="v">0</div><div class="k">km/h</div><div class="fu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h9v17M3.500 21h12M7.500 7.500h4M14 11h2.500v6a1.800 1.800 0 0 0 3.600 0V9l-3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><i><b></b></i></div></div><div id="as"><span>ABS</span><span>TC</span><span>ESC</span></div><div id="big"></div></div><button id="skip" data-a="skip">Skip${X ? `` : ` <b>Space</b>`}</button><div id="msg" role="status"></div>
 ${_w}<div id="turnp" class="board"><p>Turn your phone sideways to play</p></div>
-<div id="pause" class="dlg hide"><div class="board"><h2>Paused</h2>${X ? `<p class="tip">Drag anywhere on the picture to look round. Tap the small map to choose a place.</p>` : ``}<div class="keys"><b>W S / ↑ ↓</b><span>Accelerate, brake and reverse</span><b>A D / ← →</b><span>Steer</span><b>Space</b><span>Handbrake</span><b>C</b><span>Change camera</span><b>B</b><span>Look back</span><b>Left click, V</b><span>Free look on or off; scroll to zoom</span><b>M</b><span>Map and navigation</span><b>U</b><span>Turn round to the other carriageway</span><b>J</b><span>Tow truck to the nearest workshop, Rs 3,000</span><b>R</b><span>Put the car back on the road. In a race: instant repair, Rs 500</span><b>G, then Q E</b><span>Manual gears, shift down and up</span><b>Space with A D</b><span>Spin the car while it is in the air (races)</span><b>H, L</b><span>Horn, headlights</span><b>T</b><span>Turn traction and stability control on or off</span></div><div class="two"><label>Time<select id="p-time">${sT(g3, n.time)}</select></label><label>Weather<select id="p-weather">${sT({ ...h3, changing: `Changing on the way` }, n.weather)}</select></label>${X ? `<label>Steering<select id="p-steer">${sT(rT, n.steer)}</select></label><label>Frame rate<select id="p-rate">${sT(nT, n.rate)}</select></label>` : ``}</div><div class="vols"><label>Sound${tT(`sound`, n)}</label><label>Engine${tT(`engine`, n)}</label><label>Effects${tT(`effects`, n)}</label></div>${X ? `<button data-a="lights">Headlights on or off</button><button data-a="gears">Manual or automatic gears</button>` : ``}<div id="p-ch"></div><button class="pri" data-a="resume">Resume</button><button data-a="tow" id="p-tow">Tow truck to the workshop, Rs 3,000</button><button data-a="restart">Restart</button><button data-a="quit">Back to garage</button>${rw}</div></div>
+<div id="pause" class="dlg hide"><div class="board"><h2>Paused</h2>${X ? `<p class="tip">Drag anywhere on the picture to look round. Tap the small map to choose a place.</p>` : ``}<div class="keys"><b>W S / ↑ ↓</b><span>Accelerate, brake and reverse</span><b>A D / ← →</b><span>Steer</span><b>Space</b><span>Handbrake</span><b>C</b><span>Change camera</span><b>B</b><span>Look back</span><b>Left click, V</b><span>Free look on or off; scroll to zoom</span><b>M</b><span>Map and navigation</span><b>U</b><span>Turn round to the other carriageway</span><b>J</b><span>Tow truck to the nearest workshop, Rs 3,000</span><b>R</b><span>Put the car back on the road. In a race: instant repair, Rs 250</span><b>G, then Q E</b><span>Manual gears, shift down and up</span><b>Space with A D</b><span>Spin the car while it is in the air (races)</span><b>H, L</b><span>Horn, headlights</span><b>T</b><span>Turn traction and stability control on or off</span></div><div class="two"><label>Time<select id="p-time">${sT(g3, n.time)}</select></label><label>Weather<select id="p-weather">${sT({ ...h3, changing: `Changing on the way` }, n.weather)}</select></label>${X ? `<label>Steering<select id="p-steer">${sT(rT, n.steer)}</select></label><label>Frame rate<select id="p-rate">${sT(nT, n.rate)}</select></label>` : ``}</div><div class="vols"><label>Sound${tT(`sound`, n)}</label><label>Engine${tT(`engine`, n)}</label><label>Effects${tT(`effects`, n)}</label></div>${X ? `<button data-a="lights">Headlights on or off</button><button data-a="gears">Manual or automatic gears</button>` : ``}<div id="p-pt"></div><div id="p-ch"></div><button class="pri" data-a="resume">Resume</button><button data-a="tow" id="p-tow">Tow truck to the workshop, Rs 3,000</button><button data-a="restart">Restart</button><button data-a="quit">Back to garage</button>${rw}</div></div>
 <div id="map" class="dlg hide"><div class="board"><header><h2>Map</h2><p id="mapi"></p></header><canvas id="mapc"></canvas><div id="mapl"></div><footer><button class="pri" id="mapgo" data-a="go">Navigate</button><button id="mapfly" data-a="fly">Travel there now</button><button id="mapoff" data-a="nogo">Stop navigation</button><button data-a="resume">Close</button></footer></div></div>
 <div id="credits" class="dlg hide"><div class="board"><h2>Credits</h2><p>These people shared the 3D models some cars and trees are built from. Every model was simplified, recoloured and refitted for this game. The vans, the coach and the lorries were modelled from scratch.</p><ul>${aC.map(cT).join(``)}</ul><p>Scanned surfaces:</p><ul>${oC.map(cT).join(``)}</ul><p>Road map © OpenStreetMap contributors, Open Database License. Elevation: Terrain Tiles (Mapzen, Tilezen and their source agencies). Built with Three.js, n8ao and postprocessing. Car names, shapes and badges belong to their makers.</p><button class="pri" id="crc">Close</button></div></div>
 ${iw}<div id="end" class="dlg hide"><div class="board"><h2></h2><table></table><button class="pri" data-a="restart">Drive again</button><button data-a="quit">Back to garage</button></div></div>`),
@@ -48849,6 +48926,41 @@ ${iw}<div id="end" class="dlg hide"><div class="board"><h2></h2><table></table><
         easing: `ease-out`,
       });
     }
+    parts(e, t) {
+      let n = oT(`#parts`, this.r);
+      if (!n) return;
+      let r = e?.length
+        ? e
+            .slice(0, 6)
+            .map((e) => e.name + partSeverity(e) + (e.run ? `, critical` : ``))
+            .join(`; `)
+        : ``;
+      r !== this._pt &&
+        ((this._pt = r),
+        n.classList.toggle(`on`, !!r),
+        r &&
+          (n.innerHTML = `<header><b>Damage</b><em>${fC(t)}</em></header>${(function (e) {
+            let t = (...t) => {
+                let n = e.filter((e) => t.includes(e.at)).sort((e, t) => t.k - e.k)[0];
+                return n ? partClass(n) : ``;
+              },
+              n = (e, n, r, i, a, o = 3) =>
+                `<rect x="${e}" y="${n}" width="${r}" height="${i}" rx="${o}" class="${t(a)}"/>`;
+            return `<svg viewBox="0 0 60 112" aria-hidden="true">${n(3, 16, 7, 18, `w0`)}${n(50, 16, 7, 18, `w1`)}${n(3, 78, 7, 18, `w2`)}${n(50, 78, 7, 18, `w3`)}${n(12, 2, 36, 28, `front`, 9)}${n(12, 32, 6, 46, `left`)}${n(42, 32, 6, 46, `right`)}${n(20, 32, 20, 11, `glass`)}${n(20, 45, 20, 33, `roof`)}${n(12, 80, 36, 29, `back`, 8)}</svg>`;
+          })(e)}${partRows(e.slice(0, 6))}${e.length > 6 ? `<p>and ${e.length - 6} more</p>` : ``}`));
+    }
+    broken(e, t) {
+      let n = oT(`#p-pt`, this.r);
+      if (!n) return;
+      let r = e?.length
+        ? `${e.map((e) => e.name + partSeverity(e)).join(`;`)}|${t}`
+        : ``;
+      r !== this._brk &&
+        ((this._brk = r),
+        (n.innerHTML = r
+          ? `<h3>Damage${t ? `, repair ` + fC(t) : ``}</h3>${partRows(e)}`
+          : ``));
+    }
     book(e, t) {
       let n = oT(`#p-ch`, this.r);
       n &&
@@ -48912,8 +49024,10 @@ ${iw}<div id="end" class="dlg hide"><div class="board"><h2></h2><table></table><
             : n.diesel
               ? `Turbo diesel`
               : `Petrol`;
-      this.e.info.innerHTML = `<h2>${n.name}</h2><p class="sub">${o}, ${n.drive}, ${n.trans === `cvt` ? `CVT` : n.trans === `ev` ? `single speed` : n.gears + `-speed ` + (n.trans === `dct` ? `dual clutch` : `automatic`)}</p><p class="wal">${fC(e.rs)}${e.hurt ? `<em>Damaged, needs a workshop</em>` : ``}</p>${a(`Power`, i.power + ` hp`, i.power / 800, n.power + ` hp`)}${a(`Torque`, i.torque + ` Nm`, i.torque / 1050, n.torque + ` Nm`)}${a(`Top speed`, i.top + ` km/h`, i.top / 355, n.top + ` km/h`)}${a(`Weight`, i.mass + ` kg`, i.mass / 2700, n.mass + ` kg`)}${aT(n)}<div id="cols">${[[`Launch colour`, n.color], ...S3, ...(this.o.acct?.sup ? x3 : [])].map(([e, t]) => `<button title="${e}" aria-label="${e}" data-h="${t}" class="${t === r ? `on` : ``}" style="background:#${t.toString(16).padStart(6, `0`)}"></button>`).join(``)}</div><button id="modb">Modify car</button>`;
-      let s = oT(`#modb`, this.e.info);
+      this.e.info.innerHTML = `<h2>${n.name}</h2><p class="sub">${o}, ${n.drive}, ${n.trans === `cvt` ? `CVT` : n.trans === `ev` ? `single speed` : n.gears + `-speed ` + (n.trans === `dct` ? `dual clutch` : `automatic`)}</p><p class="wal">${fC(e.rs)}${e.fix > e.rs ? `<em>You need ${fC(e.fix - e.rs)} more</em>` : e.hurt && !e.fix ? `<em>Damaged</em>` : ``}</p>${e.fix ? `<p class="brk">${e.parts.slice(0, 4).map((e) => `<span class="${partClass(e)}">${e.name}</span>`).join(``)}${e.parts.length > 4 ? `<span>+${e.parts.length - 4}</span>` : ``}</p><button id="fixb"${e.fix > e.rs && !e.parts.some((e) => e.run && e.k >= 1) ? ` disabled` : ``}>${e.fix > e.rs && e.parts.some((e) => e.run && e.k >= 1) ? `Repair now, pay the rest later` : `Repair for ${fC(e.fix)}`}</button>` : ``}${a(`Power`, i.power + ` hp`, i.power / 800, n.power + ` hp`)}${a(`Torque`, i.torque + ` Nm`, i.torque / 1050, n.torque + ` Nm`)}${a(`Top speed`, i.top + ` km/h`, i.top / 355, n.top + ` km/h`)}${a(`Weight`, i.mass + ` kg`, i.mass / 2700, n.mass + ` kg`)}${aT(n)}<div id="cols">${[[`Launch colour`, n.color], ...S3, ...(this.o.acct?.sup ? x3 : [])].map(([e, t]) => `<button title="${e}" aria-label="${e}" data-h="${t}" class="${t === r ? `on` : ``}" style="background:#${t.toString(16).padStart(6, `0`)}"></button>`).join(``)}</div><button id="modb">Modify car</button>`;
+      let s = oT(`#modb`, this.e.info),
+        fx = oT(`#fixb`, this.e.info);
+      fx && (fx.onclick = () => this.o.fix());
       (s &&
         (s.onclick = () => {
           ((this.pend = null), (this.mod = 1), this.info());
@@ -50557,7 +50671,7 @@ ${iw}<div id="end" class="dlg hide"><div class="board"><h2></h2><table></table><
         o.addEventListener(`keydown`, (e) => {
           e.key === `Escape`
             ? _E(`.cl`, o).click()
-            : e.key === `Enter` &&
+            : (e.key === `Enter` || e.key === `NumpadEnter`) &&
               e.target.tagName === `INPUT` &&
               (e.preventDefault(), this.enter(!s.value));
         }));
@@ -50924,11 +51038,11 @@ ${iw}<div id="end" class="dlg hide"><div class="board"><h2></h2><table></table><
       (X ? ` in the pause menu` : `: L`),
   },
   nD = {
-    wrong: [1e9, 8, 45],
     shoulder: [3, 9, 40],
     reverse: [2, 7, 40],
     dark: [4, 14, 60],
   },
+  crashHits = 3e5,
   rD = class {
     constructor(e, t) {
       ((this.R = cy(e)),
@@ -50936,10 +51050,11 @@ ${iw}<div id="end" class="dlg hide"><div class="board"><h2></h2><table></table><
         (this.o = t),
         (this.t = {}),
         (this.rest = {}),
+        (this.hits = 0),
         this.reset());
     }
     reset() {
-      this.s = null;
+      ((this.s = null), (this.back = 0));
       for (let e in nD) this.t[e] = 0;
       this.told = {};
     }
@@ -50998,11 +51113,24 @@ ${iw}<div id="end" class="dlg hide"><div class="board"><h2></h2><table></table><
           f_.every((e) => Math.abs(e - t.s) > 260) &&
           bg.every((e) => Math.abs(e.s - t.s) > 420),
         l = {
-          wrong: o && !t.right && !t.rev && t.v > 6,
           shoulder: o && !t.chase && t.right && c && a > 13.5 && t.v > 14,
           reverse: o && !t.chase && t.rev && t.v > 2.5,
           dark: o && !t.lights && t.night > 0.55 && t.v > 8,
         };
+      {
+        let n = o && !t.right && !t.rev && t.v > 6,
+          r = this.back;
+        ((this.back = n ? r + t.v * e : Math.max(0, r - t.v * e * 2)),
+          n &&
+            r <= 60 &&
+            this.back > 60 &&
+            this.o.say(`Wrong way! Turn round. After 500 m the police come`),
+          this.back > 500 &&
+            !(this.rest.wrong > 0) &&
+            ((this.back = 0),
+            (this.rest.wrong = 30),
+            this.fine(`wrong`, TE.wrong, `500 m against the traffic`)));
+      }
       for (let t in nD) {
         let [n, r, i] = nD[t];
         l[t]
@@ -51027,8 +51155,17 @@ ${iw}<div id="end" class="dlg hide"><div class="board"><h2></h2><table></table><
       };
     }
     hit() {
-      this.rest.crash > 0 ||
-        ((this.rest.crash = 20), this.fine(`crash`, TE.crash));
+      if (this.rest.crash > 0) return;
+      this.rest.crash = 4;
+      let e = Date.now();
+      ((this.hits = (e - this.hitAt < crashHits ? this.hits : 0) + 1),
+        (this.hitAt = e),
+        this.hits < 3
+          ? this.o.say(
+              `You hit a vehicle, ${this.hits} of 3. The police come at 3`,
+            )
+          : ((this.hits = 0),
+            this.fine(`crash`, TE.crash, `3 vehicles hit`)));
     }
   },
   iD = 1e4,
@@ -52143,6 +52280,75 @@ var sO =
     let r = Q(`button`, n || ``, e);
     return ((r.type = `button`), (r.onclick = () => t(r)), r);
   },
+  M2V3 = R,
+  M2Qt = L,
+  M2Obj = St,
+  M2Geo = ei,
+  M2F32 = hr,
+  M2Mesh = q,
+  LR_DAILY = [2000, 3000, 4000, 5000, 7000, 10000, 15000],
+  LR_TASKS = [
+    { id: `km`, t: `Drive 40 km`, k: `km`, n: 40, rs: 5000 },
+    { id: `clean`, t: `Drive 15 km clean`, k: `clean`, n: 15, rs: 3000 },
+    { id: `runs`, t: `Finish 2 races or time trials`, k: `runs`, n: 2, rs: 7000 },
+  ],
+  lrDay = (e = new Date()) =>
+    `${e.getFullYear()}-${String(e.getMonth() + 1).padStart(2, `0`)}-${String(e.getDate()).padStart(2, `0`)}`,
+  lrWeekKey = (e = new Date()) => {
+    let t = new Date(e.getFullYear(), e.getMonth(), e.getDate());
+    t.setDate(t.getDate() - ((t.getDay() + 6) % 7) + 3);
+    let n = new Date(t.getFullYear(), 0, 4);
+    return (
+      t.getFullYear() +
+      `-W` +
+      String(
+        1 +
+          Math.round(
+            ((t - n) / 864e5 - 3 + ((n.getDay() + 6) % 7)) / 7,
+          ),
+      ).padStart(2, `0`)
+    );
+  },
+  lrWeekEnd = (e = new Date()) => {
+    let t = new Date(e.getFullYear(), e.getMonth(), e.getDate());
+    return (t.setDate(t.getDate() + (7 - ((t.getDay() + 6) % 7))), t.getTime());
+  },
+  lrDailyState = () => {
+    let e = wD(`m2.daily`) || {},
+      t = lrDay(),
+      n = 0,
+      r = !0;
+    if (e.last === t) ((n = e.step | 0), (r = !1));
+    else if (e.last) {
+      let t = new Date();
+      t.setDate(t.getDate() - 1);
+      n = e.last === lrDay(t) ? ((e.step | 0) + 1) % LR_DAILY.length : 0;
+    }
+    return { step: n, can: r, rs: LR_DAILY };
+  },
+  lrWeekState = () => {
+    let e = lrWeekKey(),
+      t = wD(`m2.weekly`);
+    return t && t.key === e ? t : { key: e, km: 0, clean: 0, runs: 0, got: [] };
+  },
+  lrWeekView = () => {
+    let e = lrWeekState();
+    return {
+      end: lrWeekEnd(),
+      tasks: LR_TASKS.map((t) => ({
+        ...t,
+        v: Math.min(e[t.k] || 0, t.n),
+        got: e.got.includes(t.id),
+      })),
+    };
+  },
+  lrWeekAdd = (e, t) => {
+    let n = lrWeekState();
+    e === `runs`
+      ? (n.runs = (n.runs || 0) + t)
+      : (n[e] = Math.min(1e6, Math.round(((n[e] || 0) + t) * 100) / 100));
+    TD(`m2.weekly`, n);
+  },
   uO = {
     rewards: `Rewards`,
     lists: `Leaderboards`,
@@ -52179,6 +52385,10 @@ var sO =
         : `less than an hour left`;
   },
   vO = {
+    local: {
+      done: `Already collected. Come back later.`,
+      short: `Not finished yet.`,
+    },
     name: {
       form: `A username has 3 to 16 letters, numbers or _ and starts with a letter.`,
       words: `This name cannot be used. Please choose another.`,
@@ -52267,7 +52477,7 @@ var sO =
       ((this.why = t || ``),
         (this.note = ``),
         (this.tab =
-          e && (this.A.on || e === `lists`)
+          e && (this.A.on || e === `lists` || e === `rewards`)
             ? e
             : this.A.on
               ? e || `rewards`
@@ -52275,6 +52485,7 @@ var sO =
         !this.A.on &&
           e !== `lists` &&
           e !== `me` &&
+          e !== `rewards` &&
           (this.why = t || `Sign in to use this. It is free.`),
         (this.from = document.activeElement),
         this.d.classList.remove(`hide`),
@@ -52304,6 +52515,23 @@ var sO =
       }
       ((e.disabled = !1), this.draw(!0), (this.bad = !1));
     }
+    async localDaily() {
+      let e = lrDailyState();
+      if (!e.can) throw { why: `done` };
+      let t = e.rs[e.step];
+      return (
+        TD(`m2.daily`, { last: lrDay(), step: e.step }),
+        this.o.pay(t),
+        { rs: t }
+      );
+    }
+    async localWeek(e) {
+      let t = lrWeekState(),
+        n = LR_TASKS.find((t) => t.id === e);
+      if (!n || t.got.includes(e) || (t[n.k] || 0) < n.n)
+        throw { why: `short` };
+      return (t.got.push(e), TD(`m2.weekly`, t), this.o.pay(n.rs), { rs: n.rs });
+    }
     draw(e) {
       let t = this.A,
         n = t.me || {};
@@ -52315,7 +52543,8 @@ var sO =
       let r = t.on
         ? +!!n.daily.can +
           n.week.tasks.filter((e) => !e.got && e.v >= e.n).length
-        : 0;
+        : +lrDailyState().can +
+          lrWeekView().tasks.filter((e) => !e.got && e.v >= e.n).length;
       if (
         ((this.gift.dataset.n = r || ``),
         this.gift.classList.toggle(`new`, r > 0),
@@ -52327,9 +52556,9 @@ var sO =
         return;
       t.on && this.tab === `me` && this.why && !this.note && (this.why = ``);
       let i = Q(`div`, `tb`);
-      if (t.on || this.tab === `lists`)
+      if (t.on || this.tab === `lists` || this.tab === `rewards`)
         for (let e in uO) {
-          if (!t.on && ![`lists`, `me`].includes(e)) continue;
+          if (!t.on && ![`lists`, `me`, `rewards`].includes(e)) continue;
           let a = lO(
             e === `me` && !t.on ? `Sign in` : uO[e],
             () => {
@@ -52356,7 +52585,7 @@ var sO =
           Q(
             `h2`,
             ``,
-            t.on || this.tab === `lists`
+            t.on || this.tab === `lists` || this.tab === `rewards`
               ? uO[this.tab]
               : t.code
                 ? `Your recovery code`
@@ -52371,7 +52600,7 @@ var sO =
         c = Q(`p`, `nt` + (this.bad ? ` bad` : ``), this.note);
       (c.setAttribute(`role`, `status`),
         this.box.replaceChildren(a, ...(i.childNodes.length ? [i] : []), c, o),
-        !t.on && this.tab !== `lists`
+        !t.on && this.tab !== `lists` && this.tab !== `rewards`
           ? this[this.A.code ? `keep` : n.id ? `first` : `sign`](o, n)
           : this.A.code && this.tab === `me`
             ? this.keep(o)
@@ -52696,6 +52925,8 @@ var sO =
         ));
     }
     t_rewards(e, t) {
+      let off = !this.A.on;
+      off && (t = { ...t, daily: lrDailyState(), week: lrWeekView() });
       let n = t.daily;
       (e.append(
         Q(`h3`, ``, `Daily reward`),
@@ -52723,8 +52954,8 @@ var sO =
               (e) =>
                 this.run(
                   e,
-                  ``,
-                  () => this.A.daily(),
+                  off ? `local` : ``,
+                  () => (off ? this.localDaily() : this.A.daily()),
                   (e) => `${fC(e.rs)} added to your balance.`,
                 ),
               `pri`,
@@ -52758,8 +52989,8 @@ var sO =
                       (e) =>
                         this.run(
                           e,
-                          ``,
-                          () => this.A.claim(n.id),
+                          off ? `local` : ``,
+                          () => (off ? this.localWeek(n.id) : this.A.claim(n.id)),
                           (e) => `${fC(e.rs)} added to your balance.`,
                         ),
                       `pri`,
@@ -54956,10 +55187,19 @@ async function xA() {
           room: () => (i?.on ? i.link.code : ``),
         }),
     m = (e) => ({ ...d.on(e), plate: p?.plate || nO(`plate`) || void 0 }),
+    mW = () => [],
+    pW = () => 0,
+    mFix = null,
     h = new uT(document.getElementById(`ui`), {
       cfg: $,
       touch: e.touch,
-      wallet: () => ({ rs: u.now, hurt: !!(nO(`hurt`) || {})[$.car] }),
+      wallet: () => ({
+        parts: mW(),
+        rs: u.now,
+        hurt: !!(nO(`hurt`) || {})[$.car],
+        fix: pW(),
+      }),
+      fix: () => mFix(),
       shop: d,
       acct: p,
       hub: (e, t) => f.open(e, t),
@@ -55149,8 +55389,27 @@ diffuseColor.a=vA.x*smoothstep(0.,.16,vA.y)*smoothstep(1.,.84,vA.y)*(.72+.28*ste
       let t = e && (nO(`hurt`) || {})[z.S.id];
       (t && z.setDamage(t), vC(B, z));
     };
+  mW = () => (H === `menu` && z?.S.id === $.car ? partList(z) : []);
+  pW = () => (H === `menu` && z?.S.id === $.car && z.hurt ? _C(z) : 0);
+  mFix = () => {
+    let e = pW();
+    if (!e || (u.now < e && !criticalPart(partList(z)))) return;
+    (u.fine(e), (B.crf = B.crb = 0), z.repair(), vC(B, z));
+    let n = nO(`hurt`) || {};
+    (delete n[z.S.id], nO(`hurt`, n), t.beep(880, 0.12), h.info());
+    try {
+      p?.flush?.(`here`);
+    } catch {}
+  };
+  let lrClock = 0,
+    lrDist = 0,
+    lrClean = 0;
   addEventListener(`pagehide`, () => {
-    (H === `race` || H === `pause`) && (ge(), St.stop(), St.save());
+    ((lrDist || lrClean) &&
+      (lrWeekAdd(`km`, lrDist),
+      lrWeekAdd(`clean`, lrClean),
+      (lrDist = lrClean = 0)),
+      (H === `race` || H === `pause`) && (ge(), St.stop(), St.save()));
   });
   let ve = async () => {
       let e = C3($.car),
@@ -55527,16 +55786,16 @@ diffuseColor.a=vA.x*smoothstep(0.,.16,vA.y)*smoothstep(1.,.84,vA.y)*(.72+.28*ste
       n =
         B.speed < 3 || B.u.y < 0.75 || ct() * -st() < 0.2 || !y.hard(B.s, B.d);
     e
-      ? (u.now < 500
-          ? h.msg(`A repair costs ${fC(500)} and you have ${fC(u.now)}`)
-          : (u.take(500),
+      ? (u.now < 250
+          ? h.msg(`A repair costs ${fC(250)} and you have ${fC(u.now)}`)
+          : (u.take(250),
             z.repair(),
             (B.crf = B.crb = 0),
             vC(B, z),
             (r.bill = r.told = 0),
             (r.fixed = r.t),
             t.beep(880, 0.12),
-            h.msg(`Car repaired, ${fC(500)}`)),
+            h.msg(`Car repaired, ${fC(250)}`)),
         n && (dt(ut()), (r.safe = r.t + 2)))
       : (n || !(r.fixed > r.t - 2)) && (dt(ut()), (r.safe = r.t + 2));
   }
@@ -55737,6 +55996,392 @@ diffuseColor.a=vA.x*smoothstep(0.,.16,vA.y)*smoothstep(1.,.84,vA.y)*(.72+.28*ste
           },
         })
       : null;
+  const TOW_NJ = 3.4,
+    TOW_RJ = 1.24,
+    TOW_IJ = 1.36,
+    TOW_AJ = 1.9,
+    TOW_OJ = 3,
+    TOW_SJ = -1.1,
+    TOW_CJ = [4.2, 2.3, 1.9, 3.4, 1.9, 3.3],
+    TOW_LJ = TOW_CJ.reduce((e, t) => [...e, (e.at(-1) || 0) + t], []),
+    M2Uj = (e) => _g(0, 1, e);
+  class M2Box {
+    constructor(e = 0, t = 0, n = 0) {
+      ((this.o = [e, t, n]),
+        (this.p = []),
+        (this.c = []),
+        (this.i = []),
+        (this.u = []));
+    }
+    v(e, t, n, r, i = 0, a = 0) {
+      return (
+        this.p.push(e - this.o[0], t - this.o[1], n - this.o[2]),
+        this.c.push(r[0], r[1], r[2]),
+        this.u.push(i, a),
+        this.p.length / 3 - 1
+      );
+    }
+    quad(e, t, n, r) {
+      this.i.push(e, t, n, e, n, r);
+    }
+    face(e, t, n) {
+      let r = e.map((e, r) =>
+        this.v(e[0], e[1], e[2], t, n ? n[r][0] : 0, n ? n[r][1] : 0),
+      );
+      this.quad(r[0], r[1], r[2], r[3]);
+    }
+    box(e, t, n, r, i, a, o, s, c) {
+      let l = -s,
+        u = o,
+        d = (c, d, f) => [
+          e + l * c * r + o * f * a,
+          t + d * i,
+          n + u * c * r + s * f * a,
+        ];
+      for (let e of [
+        [[-1, -1, 1], [-1, 1, 1], [1, 1, 1], [1, -1, 1]],
+        [[1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, -1]],
+        [[1, -1, 1], [1, 1, 1], [1, 1, -1], [1, -1, -1]],
+        [[-1, -1, -1], [-1, 1, -1], [-1, 1, 1], [-1, -1, 1]],
+        [[-1, 1, 1], [-1, 1, -1], [1, 1, -1], [1, 1, 1]],
+        [[-1, -1, -1], [-1, -1, 1], [1, -1, 1], [1, -1, -1]],
+      ])
+        this.face(
+          e.map((e) => d(...e)),
+          c,
+        );
+    }
+    get empty() {
+      return !this.i.length;
+    }
+    geo() {
+      let e = new M2Geo();
+      return (
+        e.setAttribute(`position`, new M2F32(this.p, 3)),
+        e.setAttribute(`color`, new M2F32(this.c, 3)),
+        e.setAttribute(`uv`, new M2F32(this.u, 2)),
+        e.setIndex(this.i),
+        e.computeVertexNormals(),
+        e
+      );
+    }
+    mesh(e) {
+      let t = new M2Mesh(this.geo(), e);
+      return (
+        t.position.set(...this.o),
+        (t.matrixAutoUpdate = !1),
+        t.updateMatrix(),
+        t
+      );
+    }
+  }
+  class M2Tow {
+    constructor(e, t, n, r, i, a, o, s) {
+      Object.assign(this, {
+        T: e,
+        scene: t,
+        car: r,
+        S: i,
+        s: a,
+        sg: o,
+        D: -o,
+        d0: Math.abs(s),
+        t: 0,
+        over: 0,
+      });
+      let c = (this.m = new w8(
+        { id: `mover`, W: 2.4 },
+        { color: 0xe3a008, lite: !0, plate: `LES 1122`, dirt: 0.2 },
+      ));
+      (hb(c, `mover`, 5, !0),
+        t.add(c.g),
+        c.detail(8),
+        (this.f = new iS(
+          c,
+          { id: `mover`, W: 2.4, L: 6.6, WB: 4.1, tyre: 0.52 },
+          { dir: this.D, heavy: !0 },
+        )));
+      let l = [0.8, 0.46, 0.02],
+        u = [0.17, 0.18, 0.19],
+        d = [0.36, 0.37, 0.38],
+        f = [0.03, 0.03, 0.03],
+        p = [0.8, 0.8, 0.78],
+        m = [0.55, 0.03, 0.02],
+        h = new M2Box(),
+        g = new M2Box(),
+        z0 = -1.1,
+        v = (e, t, n, r, i, a, o, s) =>
+          e.box(t, n, r, i / 2, a / 2, o / 2, 0, 1, s);
+      v(h, 0, 1.1, 1.3, 1.1, 0.18, 4.3, u);
+      for (let e of [-1, 1])
+        (v(h, e * 0.98, 0.8, -0.02, 0.46, 0.52, 1, l),
+          v(h, e * 0.98, 0.8, -0.02, 0.48, 0.05, 1.02, u),
+          v(h, e * 0.99, 1.09, 1.9, 0.56, 0.05, 2.7, f),
+          v(h, e * 0.8, 0.72, 3.42, 0.5, 0.14, 0.05, m),
+          v(h, e * 1.08, 0.72, 3.43, 0.12, 0.12, 0.04, p));
+      (v(h, 0, 0.62, 3.4, 2.2, 0.1, 0.08, u),
+        v(g, 0, 0.06, z0, 2.36, 0.1, 6, d));
+      for (let e = -3.6; e < TOW_AJ; e += 0.62)
+        v(g, 0, 0.118, e, 2.3, 0.012, 0.05, u);
+      for (let e of [-1, 1]) {
+        (v(g, e * 1.19, 0.1, z0, 0.07, 0.24, 6, l),
+          v(g, +e, 1.02, -4.05, 0.08, 1.85, 0.08, l),
+          v(g, e * 0.62, -0.06, -0.6, 0.12, 0.16, 4.8, u));
+        for (let t = 0; t < 8; t++)
+          v(
+            g,
+            e * (0.15 + t * 0.14),
+            0.02,
+            1.912,
+            0.07,
+            0.12,
+            0.02,
+            t & 1 ? m : p,
+          );
+      }
+      for (let e of [0.75, 1.25, 1.92]) v(g, 0, e, -4.05, 2.08, 0.07, 0.07, l);
+      v(g, 0, 0.26, -3.75, 0.7, 0.28, 0.34, u);
+      let y0 = (e, t) => {
+        let r = e.mesh(n);
+        return (
+          (r.matrixAutoUpdate = !0),
+          (r.castShadow = r.receiveShadow = !0),
+          t.add(r),
+          r
+        );
+      };
+      ((this.own = [y0(h, c.g)]),
+        (this.tilt = new M2Obj()),
+        this.tilt.position.set(0, TOW_RJ, TOW_NJ),
+        c.g.add(this.tilt),
+        (this.bed = y0(g, this.tilt)),
+        this.own.push(this.bed));
+      let b = new M2Box();
+      (b.box(0, 0, 0, 0.012, 0.012, 0.5, 0, 1, f),
+        (this.wire = y0(b, c.g)),
+        this.own.push(this.wire),
+        (this.wire.visible = !1),
+        (this.gap = TOW_NJ + Math.cos(this.ang(TOW_OJ)) * 4.9 + 0.7 + i.L / 2),
+        (this.step = -1),
+        (this.lp = new M2V3()),
+        (this.lq = new M2Qt()),
+        this.put(0));
+    }
+    ang(e) {
+      return Math.asin(1.28 / 4.9) * M2Uj((e - 0.9) / 2.1);
+    }
+    high(e) {
+      let t = this.a,
+        n = TOW_NJ + Math.cos(t) * (TOW_AJ + this.o);
+      return e > n + 0.9
+        ? 0
+        : e > n
+          ? gg(
+              TOW_IJ - Math.sin(t) * (TOW_AJ + this.o),
+              0,
+              (e - n) / 0.9,
+            )
+          : TOW_IJ - (e - TOW_NJ) * Math.tan(t);
+    }
+    get reverse() {
+      return this.step === 1;
+    }
+    get moving() {
+      return this.f.v > 0.5;
+    }
+    update(e) {
+      return ((this.t += e), this.put(e), this.over || this.t >= TOW_LJ.at(-1));
+    }
+    put(e) {
+      let t = Math.max(
+          0,
+          TOW_LJ.findIndex((e) => this.t < e),
+        ),
+        n = Y((this.t - (TOW_LJ[t - 1] || 0)) / TOW_CJ[t], 0, 1),
+        r = this.f,
+        i = this.gap + 9,
+        a = t < 2 ? 0 : t === 2 ? M2Uj(n) : t === 3 ? 1 : t === 4 ? 1 - M2Uj(n) : 0;
+      this.step = t;
+      let o =
+          t === 0
+            ? gg(-48, i, 1 - (1 - n) ** 2)
+            : t === 1
+              ? gg(i, this.gap, M2Uj(n))
+              : this.gap,
+        s = this.d0;
+      if (
+        (t === 0 && (s = gg(10.4, this.d0, M2Uj((o - 1) / (i - 1)))), t === 5)
+      ) {
+        let e = n * TOW_CJ[5];
+        ((o += 1.7 * e * e),
+          (s = gg(this.d0, 11.02, M2Uj((o - this.gap - 3) / 22))));
+      }
+      let c = e ? (o - this.x) / e : 0,
+        l = e ? (s - Math.abs(r.d)) / e : 0;
+      ((this.x = o),
+        (r.s = this.s + this.D * o),
+        (r.d = this.sg * s),
+        (r.vd = t === 0 || t === 5 ? Y(this.sg * l, -3, 3) : 0),
+        (r.v = e ? c : 20),
+        (r._dt = e),
+        (r.brk = +((t === 0 && n > 0.35) || (t === 1 && n > 0.6))),
+        r.sync(this.T),
+        (r.v = Math.abs(c)),
+        (this.o = a * TOW_OJ));
+      let u = (this.a = this.ang(this.o));
+      ((this.tilt.rotation.x = u), (this.bed.position.z = this.o));
+      let d = this.wire;
+      if (((d.visible = t === 3 || (t === 2 && n > 0.8)), t < 3)) {
+        (d.visible && this.cable(this.gap), this.m.g.updateMatrixWorld(!0));
+        return;
+      }
+      let f = this.m.g,
+        p = this.S.WB / 2,
+        m = TOW_NJ + (TOW_SJ + this.o) * Math.cos(u);
+      t === 3 && ((m = gg(this.gap, m, M2Uj(n))), this.cable(m));
+      let h = this.high(m - p),
+        g = this.high(m + p),
+        z1 = Math.atan2(h - g, this.S.WB);
+      f.updateMatrix();
+      let v = new M2V3(0, (h + g) / 2, m).applyMatrix4(f.matrix),
+        y1 = f.quaternion
+          .clone()
+          .multiply(new M2Qt().setFromAxisAngle(new M2V3(1, 0, 0), z1));
+      this.from ||
+        ((this.from = 1),
+        this.lp.copy(this.car.position).sub(v),
+        this.lq.copy(y1).invert().multiply(this.car.quaternion));
+      let b = t === 3 ? 1 - M2Uj(n * 2.2) : 0;
+      (this.car.position.copy(v).addScaledVector(this.lp, b),
+        this.car.quaternion.copy(y1).multiply(new M2Qt().slerp(this.lq, b)),
+        (this.pull = t === 3 ? e * 3 : 0),
+        f.updateMatrixWorld(!0));
+    }
+    cable(e) {
+      let t = this.a,
+        n = -3.6 + this.o,
+        r = TOW_NJ + n * Math.cos(t),
+        i = TOW_RJ - n * Math.sin(t) + 0.3,
+        a = e - this.S.L / 2 + 0.15,
+        o = this.high(a) + 0.42,
+        s = this.wire;
+      (s.position.set(0, (i + o) / 2, (r + a) / 2),
+        (s.scale.z = Math.hypot(a - r, o - i)),
+        (s.rotation.x = -Math.atan2(o - i, a - r)));
+    }
+    at(e, t, n, r) {
+      let i = this.T,
+        a = Y(this.s + this.D * e, 5, i.length - 5),
+        o = i.pose(a, (this.P ||= {})),
+        s = this.sg * t,
+        c = o.x - o.tz * s,
+        l = o.z + o.tx * s;
+      return r.set(c, i.surf(a, s, c, l) + n, l);
+    }
+    view(e) {
+      let t = this.step,
+        n = this.gap,
+        r = (this.lk ||= new M2V3()),
+        i = this.t;
+      if (t === 0)
+        (this.at(n + 17, 6.6, 1.7, e.position),
+          this.at(gg(this.x, 3, M2Uj(i / 3.6)), this.d0, 1.2, r));
+      else if (t < 4) {
+        let t = M2Uj((i - TOW_LJ[0]) / (TOW_LJ[3] - TOW_LJ[0]));
+        (this.at(gg(n + 3, 2.5, t), gg(4.8, 5.6, t), gg(2, 1.7, t), e.position),
+          this.at(gg(n * 0.62, n * 0.55, t), this.d0, 1, r));
+      } else
+        (this.at(n + 17, 6.2, 1.5, e.position),
+          this.at(Y(this.x - 3, 0, n + 60), Math.abs(this.f.d), 1.6, r));
+      (e.up.set(0, 1, 0), e.lookAt(r));
+    }
+    lamps(e) {
+      let t = this.m.g,
+        n = [];
+      for (let r of [-1, 1]) {
+        let i = (e * 1.7 + (r > 0 ? 0.5 : 0)) % 1;
+        if (i > 0.45) continue;
+        let a = new M2V3(r * 0.62, 3.42, -1.75).applyMatrix4(t.matrixWorld);
+        n.push([
+          a.x,
+          a.y,
+          a.z,
+          1,
+          0.52,
+          0.05,
+          1.1 * Math.sin((i / 0.45) * Math.PI),
+          1.7,
+        ]);
+      }
+      return n;
+    }
+    dispose() {
+      this.scene.remove(this.m.g);
+      for (let e of this.own) e.geometry.dispose();
+      this.m.dispose();
+    }
+  }
+  let M2TowTruck = null,
+    M2TowNext = null,
+    M2TowStep = -1,
+    M2TowDt = 0;
+  async function M2TowRun(t0, n0) {
+    let i = Y(B.s, 120, y.length - 160),
+      a = st();
+    ((H = `wait`),
+      (e.play = !1),
+      h.hint(``),
+      h.show(),
+      document.body.classList.add(`towing`));
+    let o = (M2TowNext = n0);
+    try {
+      await r8([`mover`], !X);
+    } catch (e) {
+      console.warn(e);
+    }
+    if (M2TowNext === o) {
+      if (!t8(`mover`) || f_.some((e) => Math.abs(e - i) < 150)) M2TowSkip();
+      else {
+        (B.place(i, a * 14.1, 0, -a),
+          (B.d = a * 14.1),
+          (B.in.hold = 1),
+          (B.in.brk = 1),
+          (B.in.thr = 0));
+        for (let e = 0; e < 160; e++) B.step(1 / 300);
+        if ((dr(), V.in && Ee(!1), (he = -1), oe))
+          for (let e of oe.list)
+            e.active &&
+              e.d * a > 0 &&
+              Math.abs(e.s - i) < 70 &&
+              Math.abs(e.d) > 9 &&
+              ((e.active = !1), (e.m.g.visible = !1));
+        (z.lights(0, 0.1, 0, 0),
+          (M2TowTruck = new M2Tow(y, _, T.propMat, z.g, B.S, i, a, 14.1)),
+          g1 &&
+            E1.low &&
+            M2TowTruck.m.g.traverse((e) => {
+              e.isMesh && (e.castShadow = !1);
+            }),
+          (v.near = 0.35),
+          pr(46),
+          v.updateProjectionMatrix(),
+          x.updateFrustums(),
+          (A.fresh = !0),
+          e.take(),
+          (H = `tow`),
+          t.mute(!1));
+      }
+    }
+  }
+  function M2TowSkip() {
+    let e = M2TowNext;
+    e && (M2TowEnd(), e());
+  }
+  function M2TowEnd() {
+    ((M2TowNext = null), document.body.classList.remove(`towing`));
+    M2TowTruck && (M2TowTruck.dispose(), (M2TowTruck = null));
+    e.play = !0;
+  }
   async function ln(n) {
     (nn(),
       (H = `wait`),
@@ -55861,12 +56506,17 @@ diffuseColor.a=vA.x*smoothstep(0.,.16,vA.y)*smoothstep(1.,.84,vA.y)*(.72+.28*ste
       (dn(!1), gn(), i?.drives ? (o = !0) : ((H = `pause`), t.mute(!0)));
     },
     gn = () => {
-      pt && h.book(pt.book, u.owed);
+      (pt && h.book(pt.book, u.owed), h.broken(partList(z), r?.bill));
     };
   function _n() {
     (hn(), h.show(`hud`, `map`), ne.open(mn(), mA));
   }
   function vn(n) {
+    if (n === `skip`) {
+      M2TowSkip();
+      return;
+    }
+    if (H === `tow`) return;
     let a = H === `pause` || (o && H === `race`);
     if (pn[n])
       (H === `pause` && (n === `lights` || n === `gears`) && vn(`resume`),
@@ -56022,28 +56672,66 @@ diffuseColor.a=vA.x*smoothstep(0.,.16,vA.y)*smoothstep(1.,.84,vA.y)*(.72+.28*ste
       );
     };
   function Er() {
-    if (!z.hurt) {
-      r.bill = 0;
+    let e = partList(z),
+      n = r.free ? criticalPart(e) : null,
+      i = z.S.trans === `ev`,
+      a = B.speed,
+      o = n && a < 3 && !wt?.on ? `E|Call the tow truck, ${fC(cC)}` : ``;
+    if (
+      ((smoke = i
+        ? [0, 0]
+        : [
+            e.find((e) => e.name === `Radiator`)?.k || 0,
+            e.some((e) => e.name === `Engine` && e.k >= 1) && r.free,
+          ]),
+      o !== deadHint &&
+        ((deadHint = o),
+        o ? h.hint(o) : h._h === `E|Call the tow truck, ${fC(cC)}` && h.hint(``)),
+      !z.hurt)
+    ) {
+      ((r.bill = 0), (r.dead = ``), (r.show = 0), h.parts(null), h.broken([]));
+      vC(B, z, !r.free);
       return;
     }
-    let e = _C(z);
-    if ((vC(B, z, !r.free), e !== r.bill)) ((r.bill = e), (r.calm = 0));
+    let s = _C(z);
+    vC(B, z, !r.free);
+    let c = n?.name || ``;
+    if (c !== (r.dead || ``) && ((r.dead = c), c)) {
+      ((r.show = r.t + 12),
+        h.big(
+          `<span class="sm">${c} broken</span>`,
+          `The car cannot drive on`,
+        ),
+        t.beep(330, 0.35));
+      let e = r;
+      setTimeout(() => {
+        r === e && h.big(``);
+      }, 3600);
+    }
+    (s > (r.bill || 0) && r.t > 0.5 && (r.show = r.t + 9),
+      h.parts(n || r.show > r.t ? e : null, r.free ? s : 250),
+      h.broken(e, r.free ? s : 250));
+    if (s !== r.bill) ((r.bill = s), (r.calm = 0));
     else if (
       r.calm < 20 &&
       ++r.calm === 14 &&
-      (r.free && ge(), r.free ? e > r.told * 1.3 + 400 : e > r.told)
+      (r.free && ge(), r.free ? s > r.told * 1.3 + 400 : s > r.told)
     ) {
-      r.told = e;
+      r.told = s;
       let t = ei();
       h.msg(
         r.free
-          ? `Car damaged, repair ${fC(e)}. Workshop: ${t.name}, ${(Math.abs(t.s - B.s) / 1e3).toFixed(1)} km. Tow truck: ${X ? `pause menu` : `J`}`
+          ? n
+            ? `${n.name} broken, repair ${fC(s)}. When the car stands, ${X ? `tap` : `press E`} to call the tow truck`
+            : `Car damaged, repair ${fC(s)}. Workshop: ${t.name}, ${(Math.abs(t.s - B.s) / 1e3).toFixed(1)} km. Tow truck: ${X ? `pause menu` : `J`}`
           : X
-            ? `Car damaged. The round arrow at the top repairs it for ${fC(500)}`
-            : `Car damaged. R repairs it for ${fC(500)}`,
+            ? `Car damaged. The round arrow at the top repairs it for ${fC(250)}`
+            : `Car damaged. R repairs it for ${fC(250)}`,
       );
     }
   }
+  let deadHint = ``,
+    smoke = [0, 0];
   let ei = () =>
     bg.reduce((e, t) => (Math.abs(t.s - B.s) < Math.abs(e.s - B.s) ? t : e));
   function ti() {
@@ -56073,18 +56761,23 @@ diffuseColor.a=vA.x*smoothstep(0.,.16,vA.y)*smoothstep(1.,.84,vA.y)*(.72+.28*ste
       h.msg(`Stop the car first, then call the tow truck`);
       return;
     }
-    if (u.now < 3e3) {
+    if (u.now < 3e3 && !B.dead) {
       h.msg(
         `The tow truck costs ${fC(cC)} and you have ${fC(u.now)}. You can still drive the car`,
       );
       return;
     }
     let e = ei(),
-      t = u.take(cC);
-    (dn(!1),
-      ln({ name: e.name, area: e, tow: 1 }).then(() =>
-        h.msg(
-          `Towed to ${e.name} for ${fC(t)}. The workshop repairs it if you can pay`,
+      t = u.now < cC,
+      n = !!B.dead;
+    (u.fine(cC),
+      dn(!1),
+      ge(),
+      M2TowRun(e, () =>
+        ln({ name: e.name, area: e, tow: 1 }).then(() =>
+          h.msg(
+            `Towed to ${e.name} for ${fC(cC)}${t ? `. The rest comes off your next earnings` : n ? `. The workshop repairs it now` : `. The workshop repairs it if you can pay`}`,
+          ),
         ),
       ));
   }
@@ -56251,6 +56944,30 @@ diffuseColor.a=vA.x*smoothstep(0.,.16,vA.y)*smoothstep(1.,.84,vA.y)*(.72+.28*ste
     (H === `race`
       ? (function (n) {
           let a = !!i?.drives;
+          {
+            let [sm, stm] = smoke;
+            if (sm >= 0.6 && Math.random() <= n * (stm ? 26 : 12)) {
+              let r = B.S.L * 0.36,
+                i = Te.x + B.f.x * r + (Math.random() - 0.5) * 0.7 * B.r.x,
+                a = Te.z + B.f.z * r + (Math.random() - 0.5) * 0.7 * B.r.z,
+                o = stm ? 0.16 : 0.75;
+              O.emit(
+                i,
+                Te.y + 0.35,
+                a,
+                B.v.x * 0.6 + (Math.random() - 0.5) * 0.5,
+                0.9 + Math.random() * 0.7,
+                B.v.z * 0.6 + (Math.random() - 0.5) * 0.5,
+                0.3,
+                1.5,
+                1.7,
+                o,
+                o,
+                o * 1.03,
+                stm ? 0.34 : 0.22,
+              );
+            }
+          }
           for (let t of e.take())
             if (o)
               (t !== `Escape` && t !== `KeyP` && t !== `KeyM`) ||
@@ -56960,7 +57677,19 @@ diffuseColor.a=vA.x*smoothstep(0.,.16,vA.y)*smoothstep(1.,.84,vA.y)*(.72+.28*ste
                 ct() * -st() > 0.5,
             });
           }
-          (St.update(n, s, !wt?.on && ni()),
+          (document.hidden ||
+            s <= 0.5 ||
+            ((lrDist += (s * n) / 1000),
+            !ht?.chase &&
+              !B.rev &&
+              Math.abs(B.d) < 15.9 &&
+              ct() * -st() > 0.5 &&
+              (lrClean += (s * n) / 1000)),
+          (lrClock += n) > 3 &&
+            ((lrClock = 0),
+            lrDist && (lrWeekAdd(`km`, lrDist), (lrDist = 0)),
+            lrClean && (lrWeekAdd(`clean`, lrClean), (lrClean = 0))),
+          St.update(n, s, !wt?.on && ni()),
             r.free &&
               s > 5 &&
               !cn?.on &&
@@ -57121,6 +57850,7 @@ diffuseColor.a=vA.x*smoothstep(0.,.16,vA.y)*smoothstep(1.,.84,vA.y)*(.72+.28*ste
               let n = `best.${$.stage}.${$.car}`;
               setTimeout(() => {
                 if (r?.done && H === `race`) {
+                  lrWeekAdd(`runs`, 1);
                   if (((H = `end`), t.mute(!0), se)) {
                     let t = [
                         { name: `You`, me: 1, S: B.S, t: r.t },
@@ -57252,15 +57982,17 @@ diffuseColor.a=vA.x*smoothstep(0.,.16,vA.y)*smoothstep(1.,.84,vA.y)*(.72+.28*ste
                     else if (z.hurt && _C(z)) {
                       let e = _C(z),
                         t = u.now;
-                      t < e
+                      t < e && !B.dead
                         ? h.msg(
                             `The repair costs ${fC(e)} and you have ${fC(t)}. Earn ${fC(e - t)} more, then come back`,
                           )
-                        : (u.take(e),
+                        : (u.fine(e),
                           _e(!1),
                           (r.bill = r.told = 0),
                           ge(),
-                          h.msg(`Car repaired for ${fC(e)}`));
+                          h.msg(
+                            `Car repaired for ${fC(e)}${t < e ? `. The rest comes off your next earnings` : ``}`,
+                          ));
                     } else h.msg(`The workshop found nothing to repair`);
                     t.beep(880, 0.12);
                   }
@@ -57416,6 +58148,69 @@ diffuseColor.a=vA.x*smoothstep(0.,.16,vA.y)*smoothstep(1.,.84,vA.y)*(.72+.28*ste
             F.rain > 0.3 && !r.rl && (r.rl = fe = !0);
           }
         })(n)
+      : H === `tow`
+        ? (function (n) {
+          let a = [`Space`, `Enter`, `Escape`, `KeyE`, `KeyJ`, `NumpadEnter`];
+          if (
+            e.take().some((e) => a.includes(e)) ||
+            !M2TowTruck ||
+            M2TowTruck.update(n)
+          ) {
+            M2TowSkip();
+            return;
+          }
+          if ((M2TowTruck.view(v), oe && r.tn)) {
+            let e = M2TowTruck.f;
+            (oe.update(
+              n,
+              B.s,
+              0,
+              [{ s: e.s, d: e.d, dir: e.dir, v: e.v, S: e.S, active: !0 }],
+              S.night,
+              F.wet,
+            ),
+              et(r.tn));
+          }
+          let o = Math.max(S.night, F.smog * 0.5, F.rain * 0.35);
+          (M2TowTruck.m.lights(
+            o > 0.2 ? 8 : 1.5,
+            o > 0.2 ? 0.28 : 0.12,
+            M2TowTruck.f.brk * 2.4,
+            M2TowTruck.reverse ? 4 : 0,
+          ),
+            O.glows(M2TowTruck.lamps(n0.uTime.value)),
+            M2TowTruck.reverse &&
+              n0.uTime.value % 0.9 < n &&
+              t.beep(1100, 0.28, 0.05),
+            M2TowStep !== M2TowTruck.step &&
+              (M2TowStep = M2TowTruck.step) > 1 &&
+              M2TowStep < 5 &&
+              t.door());
+          let s = M2TowTruck.m.g.position,
+            c = s.x - v.position.x,
+            l = s.z - v.position.z;
+          (B.v.set(0, 0, 0),
+            (M2TowDt += n) > 0.045 &&
+              ((hr.dt = M2TowDt),
+              (hr.scrape = 0),
+              (hr.stop = !0),
+              t.update(
+                B,
+                F,
+                !1,
+                {
+                  d: Math.max(4, Math.hypot(c, l) * 0.6),
+                  id: -7,
+                  heavy: !0,
+                  same: !0,
+                  rv: 12 + Math.abs(M2TowTruck.f.v),
+                  side: 0,
+                },
+                hr,
+              ),
+              (M2TowDt = 0)),
+            i?.on && ui % 60 == 0 && i.away(!0));
+        })(n)
       : H === `menu` &&
         (function (n) {
           (e.take(),
@@ -57474,9 +58269,9 @@ diffuseColor.a=vA.x*smoothstep(0.,.16,vA.y)*smoothstep(1.,.84,vA.y)*(.72+.28*ste
     if (
       ((S.domeU.flash.value = a * 0.8),
       x.lights.forEach((e) => (e.intensity = 1 + a * 5)),
-      H === `race` || H === `menu` || H === `wait`)
+      H === `race` || H === `menu` || H === `wait` || H === `tow`)
     ) {
-      let e = H === `race` ? Et().s : null;
+      let e = H === `race` ? Et().s : H === `tow` ? B.s : null;
       (C.update(v.position.x, v.position.z),
         ++ui % 10 == 0 && (E.cull(v.position), T.cull(v.position)));
       for (let e of [
@@ -57718,6 +58513,7 @@ diffuseColor.a=vA.x*smoothstep(0.,.16,vA.y)*smoothstep(1.,.84,vA.y)*(.72+.28*ste
         cfg: $,
         store: nO,
         ui: h,
+        pay: (e) => u.pay(e),
         join: (e) => a?.friend(e),
       })),
       p.boot()),
